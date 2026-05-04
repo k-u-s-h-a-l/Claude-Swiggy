@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Swiggy</title>
+<template id="__bundler_thumbnail" data-bg-color="#F0EFEC">
+  <svg viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <!-- Claude Spark logo -->
+    <circle cx="200" cy="100" r="40" fill="#C96A3E" opacity="0.9"/>
+    <line x1="200" y1="40" x2="200" y2="160" stroke="#C96A3E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="140" y1="100" x2="260" y2="100" stroke="#C96A3E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="155" y1="55" x2="245" y2="145" stroke="#C96A3E" stroke-width="8" stroke-linecap="round"/>
+    <line x1="245" y1="55" x2="155" y2="145" stroke="#C96A3E" stroke-width="8" stroke-linecap="round"/>
+    
+    <!-- Chat bubbles -->
+    <rect x="60" y="180" width="140" height="50" rx="15" fill="#2C2C2C"/>
+    <polygon points="50,210 60,200 60,220" fill="#2C2C2C"/>
+    <text x="75" y="210" font-size="14" fill="white" font-family="sans-serif">Order food</text>
+    
+    <rect x="220" y="240" width="120" height="40" rx="12" fill="white" stroke="#2C2C2C" stroke-width="1"/>
+    <text x="235" y="265" font-size="12" fill="#2C2C2C" font-family="sans-serif">Track order</text>
+  </svg>
+</template>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script type="text/babel" src="ios-frame.jsx"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #1a1a1a;
+    display: flex; align-items: center; justify-content: center;
+    min-height: 100vh;
+    font-family: -apple-system, system-ui, sans-serif;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:0} }
+  @keyframes dot { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+
+
+
+
+
+const BG = '#F0EFEC';
+const TEXT = '#2C2C2C';
+const MUTED = '#8A8A8A';
+const ACCENT = '#C96A3E';
+
+// Map restaurant IDs to image filenames
+const restaurantImages = {
+  1: './biryani-wala.png', // Ma's Kitchen
+  2: './dhabha-express.png', // Dhabha Express
+  3: './home-bites.png', // Home Bites
+  4: './thali-house.png', // Thali House
+  5: './biryani-wala.png' // Biryani Wala
+};
+
+// Placeholder image - returns an img tag
+const getPlaceholderImage = (width = 60, height = 60, restaurantId = null) => {
+  const imageSrc = restaurantId ? restaurantImages[restaurantId] : './biryani-wala.png';
+  return (
+    <img
+      src={imageSrc}
+      style={{
+        width,
+        height,
+        borderRadius: 8,
+        objectFit: 'cover',
+        background: '#e8e8e8',
+        display: 'block'
+      }}
+      alt="Restaurant" />);
+
+
+};
+
+const USER_MSG = "@Zomato I am missing Ghar ka khana. Please order something for me";
+
+const CLAUDE_REPLY = "Don't feel bad, I got it for you! 💝\n\nLet me find some delicious comfort food from Zomato that'll help ease your homesickness. I'll search for the best options nearby.";
+
+const FOOD_PLACES = [
+{ id: 1, name: "Ma's Kitchen", rating: 4.6, reviews: 248, cuisine_type: 'Home-style, Dal Rice, Rotli', distance: '0.8 km', deliveryTime: '25-30 min', image: 'placeholder', price: 280 },
+{ id: 2, name: 'Dhabha Express', rating: 4.4, reviews: 312, cuisine_type: 'Butter Chicken, Naan, Lassi', distance: '1.2 km', deliveryTime: '30-35 min', image: 'placeholder', price: 320 },
+{ id: 3, name: 'Home Bites', rating: 4.7, reviews: 456, cuisine_type: 'Misal Pav, Bhakri, Usal', distance: '0.9 km', deliveryTime: '20-25 min', image: 'placeholder', price: 250 },
+{ id: 4, name: 'Thali House', rating: 4.5, reviews: 189, cuisine_type: 'Khichdi, Fafda, Dhokla', distance: '1.5 km', deliveryTime: '35-40 min', image: 'placeholder', price: 350 },
+{ id: 5, name: 'Biryani Wala', rating: 4.8, reviews: 523, cuisine_type: 'Biryani, Sambar, Rasam', distance: '1.1 km', deliveryTime: '25-30 min', image: 'placeholder', price: 280 }];
+
+
+const MENUS = {
+  1: [// Ma's Kitchen
+  { name: 'Dal Chawal', price: 120, desc: 'Creamy dal with steamed rice' },
+  { name: 'Khichdi', price: 100, desc: 'Comforting rice and lentil mix' },
+  { name: 'Dal Roti', price: 80, desc: 'Dal with 2 homemade rotis' },
+  { name: "Ma Ki Thali", price: 280, desc: 'Complete meal with dal, rice, roti & sabzi' },
+  { name: 'Rajma Chawal', price: 130, desc: 'Red kidney beans with rice' }],
+
+  2: [// Dhabha Express
+  { name: 'Butter Chicken', price: 280, desc: 'Creamy tomato-based curry' },
+  { name: 'Naan', price: 40, desc: 'Soft butter naan (1 piece)' },
+  { name: 'Paneer Tikka', price: 220, desc: 'Grilled cottage cheese' },
+  { name: 'Lassi', price: 60, desc: 'Sweet yogurt drink' },
+  { name: 'Tandoori Chicken', price: 320, desc: 'Half tandoori chicken' }],
+
+  3: [// Home Bites
+  { name: 'Misal Pav', price: 90, desc: 'Spicy curry with bread' },
+  { name: 'Bhakri', price: 40, desc: 'Pearl millet bread' },
+  { name: 'Usal', price: 70, desc: 'Mixed sprouts curry' },
+  { name: 'Pohe', price: 60, desc: 'Flattened rice breakfast' },
+  { name: 'Sabudana Khichdi', price: 80, desc: 'Tapioca and peanut mix' }],
+
+  4: [// Thali House
+  { name: 'Khichdi', price: 100, desc: 'Rice & lentil comfort meal' },
+  { name: 'Fafda & Jalebi', price: 120, desc: 'Gram flour snack with sweet' },
+  { name: 'Dhokla', price: 70, desc: 'Steamed gram flour cake' },
+  { name: 'Handvo', price: 80, desc: 'Savory rice cake' },
+  { name: 'Gujarati Thali', price: 350, desc: 'Full platter with 6 items' }],
+
+  5: [// Biryani Wala
+  { name: 'Biryani', price: 250, desc: 'Fragrant rice with meat' },
+  { name: 'Sambar', price: 80, desc: 'South Indian lentil curry' },
+  { name: 'Rasam', price: 60, desc: 'Tangy tamarind soup' },
+  { name: 'Appalam', price: 20, desc: 'Crispy rice wafers' },
+  { name: 'Raita', price: 50, desc: 'Yogurt with cucumber' }]
+
+};
+
+const INGREDIENTS = [
+{ name: 'Butter Chicken', qty: '1 plate', price: 320, store: 'Zomato' },
+{ name: 'Garlic Naan', qty: '2 pieces', price: 80, store: 'Zomato' },
+{ name: 'Dal Makhani', qty: '1 bowl', price: 180, store: 'Zomato' },
+{ name: 'Biryani Rice', qty: '1 plate', price: 250, store: 'Zomato' },
+{ name: 'Paneer Tikka', qty: '1 plate', price: 220, store: 'Zomato' },
+{ name: 'Raita', qty: '1 bowl', price: 60, store: 'Zomato' },
+{ name: 'Gulab Jamun', qty: '4 pieces', price: 100, store: 'Zomato' },
+{ name: 'Lassi', qty: '1 glass', price: 50, store: 'Zomato' }];
+
+
+const STORE_COLORS = { Zepto: '#8B5CF6', Swiggy: '#FF6900', Blinkit: '#F5D000' };
+
+// ── Status Bar (Notch, Time, Battery) ──────────────────────
+function StatusBar() {
+  return (
+    <div style={{
+      position: 'fixed', top: 0, left: 0, right: 0,
+      height: 56,
+      background: BG,
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      paddingLeft: 16,
+      paddingRight: 16,
+      paddingTop: 12,
+      zIndex: 1000
+    }}>
+      {/* Left: Time */}
+      <div style={{ fontSize: 16, fontWeight: 600, color: TEXT, letterSpacing: -0.5 }}>5:58</div>
+      
+      {/* Right: 5G, Signal, Battery */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: TEXT, fontWeight: 500 }}>
+        {/* Signal bars */}
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none">
+          <rect x="0" y="7" width="2" height="4" fill={TEXT} />
+          <rect x="3" y="5" width="2" height="6" fill={TEXT} />
+          <rect x="6" y="3" width="2" height="8" fill={TEXT} />
+          <rect x="9" y="1" width="2" height="10" fill={TEXT} />
+        </svg>
+        
+        {/* 5G Text */}
+        <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 0.5 }}>5G</span>
+        
+        {/* Battery */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 2, marginLeft: 2 }}>
+          <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+            {/* Battery outline */}
+            <rect x="0" y="1.5" width="20" height="9" rx="1.5" stroke={TEXT} strokeWidth="1" fill="none" />
+            {/* Battery nub */}
+            <rect x="20.5" y="3.5" width="2.5" height="5" rx="0.5" fill={TEXT} />
+            {/* Battery fill */}
+            <rect x="1.5" y="3" width="16.5" height="8" rx="0.5" fill={TEXT} />
+          </svg>
+          <span style={{ fontSize: 11, fontWeight: 600 }}>34</span>
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Shared nav ─────────────────────────────────────────────
+function ClaudeNav() {
+  return (
+    <div style={{ paddingTop: 68, padding: '68px 16px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 8 }}>
+        <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+          <line x1="0" y1="1" x2="22" y2="1" stroke={TEXT} strokeWidth="2" strokeLinecap="round" />
+          <line x1="0" y1="8" x2="22" y2="8" stroke={TEXT} strokeWidth="2" strokeLinecap="round" />
+          <line x1="0" y1="15" x2="22" y2="15" stroke={TEXT} strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      </button>
+      <div style={{ textAlign: 'center' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
+          <span style={{ fontSize: 17, fontWeight: 600, color: TEXT }}>Sonnet 4.6</span>
+          <svg width="12" height="8" viewBox="0 0 12 8" fill="none">
+            <path d="M1 1.5l5 5 5-5" stroke={TEXT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </div>
+        <div style={{ fontSize: 13, color: MUTED, marginTop: 1 }}>Adaptive</div>
+      </div>
+      <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}>
+        <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'rgba(0,0,0,0.07)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <svg width="20" height="22" viewBox="0 0 20 22" fill="none">
+            <path d="M10 1C5.58 1 2 4.58 2 9v10l3-2.5 2.5 2.5L10 16.5l2.5 2.5L15 16.5l3 2.5V9c0-4.42-3.58-8-8-8z" stroke={TEXT} strokeWidth="1.6" fill="none" />
+            <circle cx="7.5" cy="10" r="1.2" fill={TEXT} /><circle cx="12.5" cy="10" r="1.2" fill={TEXT} />
+          </svg>
+        </div>
+      </button>
+    </div>);
+
+}
+
+function ClaudeSpark({ size = 44, color = ACCENT }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 44 44" fill="none">
+      {[0, 45, 90, 135].map((deg) =>
+      <line key={deg} x1="22" y1="4" x2="22" y2="40" stroke={color} strokeWidth="3.5" strokeLinecap="round" transform={`rotate(${deg} 22 22)`} />
+      )}
+    </svg>);
+
+}
+
+function InputBar({ value, onSend, canSend, placeholder = 'Chat with Claude', showSendActive = false }) {
+  const sendActive = canSend || showSendActive;
+  return (
+    <div style={{ padding: '0 14px 24px' }}>
+      <div style={{ background: 'white', borderRadius: 20, padding: '14px 16px', boxShadow: '0 2px 12px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ minHeight: 22, fontSize: 16, color: value ? TEXT : '#AEAEAE', lineHeight: 1.4 }}>
+          {value || placeholder}
+          {value && <span style={{ animation: 'blink 1s infinite', marginLeft: 1, color: TEXT }}>|</span>}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <button style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <line x1="12" y1="4" x2="12" y2="20" stroke={TEXT} strokeWidth="2.2" strokeLinecap="round" />
+              <line x1="4" y1="12" x2="20" y2="12" stroke={TEXT} strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </button>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <svg width="22" height="26" viewBox="0 0 22 26" fill="none">
+              <rect x="7" y="1" width="8" height="14" rx="4" stroke={TEXT} strokeWidth="1.8" />
+              <path d="M1 12c0 5.52 4.48 10 10 10s10-4.48 10-10" stroke={TEXT} strokeWidth="1.8" strokeLinecap="round" />
+              <line x1="11" y1="22" x2="11" y2="26" stroke={TEXT} strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            <div onClick={sendActive ? onSend : null} style={{ width: 36, height: 36, borderRadius: '50%', background: sendActive ? TEXT : '#C8C8C8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: sendActive ? 'pointer' : 'default', transition: 'background 0.2s' }}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 14L14 8 2 2v4.5l8 1.5-8 1.5V14z" fill="white" /></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Typing dots ────────────────────────────────────────────
+function TypingDots() {
+  return (
+    <div style={{ display: 'flex', gap: 5, alignItems: 'center', padding: '12px 16px', background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, width: 'fit-content' }}>
+      {[0, 1, 2].map((i) =>
+      <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: '#999', animation: `dot 1.2s ${i * 0.2}s infinite` }} />
+      )}
+    </div>);
+
+}
+
+// ── Claude text bubble ─────────────────────────────────────
+function ClaudeBubble({ text }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '12px 16px', maxWidth: '85%', fontSize: 15, lineHeight: 1.55, color: TEXT, whiteSpace: 'pre-line' }}>
+        {text}
+      </div>
+    </div>);
+
+}
+
+// ── Searching state ────────────────────────────────────────
+function SearchingBubble() {
+  const stores = ['Zomato'];
+  const colors = ['#EF4F5F'];
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '14px 16px', maxWidth: '85%' }}>
+        <div style={{ fontSize: 14, color: MUTED, marginBottom: 10 }}>Searching Zomato</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {stores.map((s, i) =>
+          <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 8, animation: `slideIn 0.3s ${i * 0.15}s both` }}>
+              <div style={{ width: 24, height: 24, borderRadius: '50%', background: colors[i], flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: 'white', fontSize: 12 }}>Z</div>
+              <span style={{ fontSize: 14, fontWeight: 500, color: TEXT }}>{s}</span>
+              <div style={{ flex: 1, height: 2, borderRadius: 2, background: '#eee', overflow: 'hidden' }}>
+                <div style={{ height: '100%', background: colors[i], borderRadius: 2, animation: `spin 1s linear infinite`, width: '30%' }} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Menu Display Bubble ────────────────────────────────────
+function MenuBubble({ place, onAddItem, onConfirm, onSelectItem }) {
+  const [selectedItem, setSelectedItem] = React.useState(null);
+
+  const handleSelectItem = (item) => {
+    setSelectedItem(item);
+    onSelectItem(item);
+  };
+
+  const handleAddToCart = () => {
+    if (selectedItem) {
+      onAddItem(selectedItem);
+      setTimeout(() => onConfirm(), 800);
+    }
+  };
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '14px 16px', maxWidth: '88%', width: '88%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
+          {getPlaceholderImage(48, 48, place.id)}
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: TEXT }}>{place.name}</div>
+            <div style={{ fontSize: 11, color: MUTED, marginTop: 2 }}>⭐ {place.rating} • {place.distance}</div>
+          </div>
+        </div>
+
+        <div style={{ fontSize: 13, color: MUTED, marginBottom: 10, fontWeight: 500 }}>POPULAR ITEMS</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {MENUS[place.id].map((item, i) =>
+          <div
+            key={item.name}
+            onClick={() => handleSelectItem(item)}
+            style={{
+              padding: '10px 12px',
+              borderRadius: 10,
+              border: selectedItem?.name === item.name ? '2px solid ' + ACCENT : '1px solid #eee',
+              background: selectedItem?.name === item.name ? '#FFF5F2' : 'white',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              animation: `fadeUp 0.3s ${i * 0.08}s both`
+            }}>
+            
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 13, fontWeight: 500, color: TEXT }}>{item.name}</div>
+                  <div style={{ fontSize: 11, color: MUTED, marginTop: 2 }}>{item.desc}</div>
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: ACCENT, marginLeft: 8, whiteSpace: 'nowrap' }}>₹{item.price}</div>
+              </div>
+              {selectedItem?.name === item.name &&
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none" style={{ marginTop: 6, float: 'right' }}>
+                  <circle cx="9" cy="9" r="8" stroke={ACCENT} strokeWidth="1.5" />
+                  <path d="M5 9l3 3 5-5" stroke={ACCENT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+            }
+            </div>
+          )}
+        </div>
+
+        <button onClick={handleAddToCart} style={{
+          width: '100%', padding: '14px', borderRadius: 12, marginTop: 14,
+          background: selectedItem ? '#EF4F5F' : '#d0d0d0', color: 'white', border: 'none',
+          fontSize: 16, fontWeight: 600, cursor: selectedItem ? 'pointer' : 'default',
+          transition: 'background 0.3s',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8
+        }}>
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <path d="M2 2h2l2.5 9h7l2-6H5.5" stroke="white" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+            <circle cx="8" cy="15.5" r="1.2" fill="white" />
+            <circle cx="13" cy="15.5" r="1.2" fill="white" />
+          </svg>
+          Add to Cart
+        </button>
+      </div>
+    </div>);
+
+}
+function FoodPlacePicker({ onConfirm, disabled, onSelectPlace, onSelectItem }) {
+  const [address, setAddress] = React.useState('Hostel, Powai');
+  const [selectedPlace, setSelectedPlace] = React.useState(null);
+  const [showAddressDropdown, setShowAddressDropdown] = React.useState(false);
+
+  const addresses = ['Hostel, Powai', 'Home, Bandra', 'Office, Fort', 'Friend\'s Place, Andheri', 'Dorm, Colaba'];
+
+  const handleSelectPlace = (place) => {
+    setSelectedPlace(place);
+    onSelectPlace(place);
+  };
+
+  const handleAddItem = (item) => {
+    // Item added to cart - can extend this later
+    setTimeout(() => onConfirm(), 800);
+  };
+
+  if (selectedPlace) {
+    return <MenuBubble place={selectedPlace} onAddItem={handleAddItem} onConfirm={onConfirm} onSelectItem={onSelectItem} />;
+  }
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '14px 16px', maxWidth: '88%', width: '88%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+          <svg width="70" height="24" viewBox="0 0 70 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <text x="10" y="18" fontSize="14" fontWeight="bold" fill="#EF4F5F">Zomato</text>
+          </svg>
+          <span style={{ fontSize: 15, color: TEXT, fontWeight: 500 }}>Found delicious comfort food! 🍛</span>
+        </div>
+
+        {/* Address selector dropdown */}
+        <div style={{ marginBottom: 14, paddingBottom: 12, borderBottom: '1px solid #f0f0f0', position: 'relative' }}>
+          <div style={{ fontSize: 12, color: MUTED, marginBottom: 6, fontWeight: 500 }}>DELIVERY TO</div>
+          <div onClick={() => setShowAddressDropdown(!showAddressDropdown)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <path d="M8 1C5.24 1 3 3.24 3 6c0 2.85 5 8 5 8s5-5.15 5-8c0-2.76-2.24-5-5-5zm0 7c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" fill="#EF4F5F" />
+            </svg>
+            <div style={{ flex: 1, background: '#f5f5f5', borderRadius: 8, padding: '8px 12px', fontSize: 14, color: TEXT, fontWeight: 500, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              {address}
+              <svg width="12" height="8" viewBox="0 0 12 8" fill="none" style={{ transform: showAddressDropdown ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+                <path d="M1 1l5 5 5-5" stroke={TEXT} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </div>
+          </div>
+          
+          {/* Dropdown menu */}
+          {showAddressDropdown &&
+          <div style={{ position: 'absolute', top: '100%', left: 24, right: 0, background: 'white', borderRadius: 8, boxShadow: '0 4px 12px rgba(0,0,0,0.1)', zIndex: 100, marginTop: 4, overflow: 'hidden', border: '1px solid #eee' }}>
+              {addresses.map((addr, i) =>
+            <div
+              key={i}
+              onClick={() => {
+                setAddress(addr);
+                setShowAddressDropdown(false);
+              }}
+              style={{
+                padding: '10px 12px',
+                borderBottom: i < addresses.length - 1 ? '1px solid #f0f0f0' : 'none',
+                cursor: 'pointer',
+                fontSize: 14,
+                color: addr === address ? '#EF4F5F' : TEXT,
+                fontWeight: addr === address ? 600 : 400,
+                background: addr === address ? '#FFF5F2' : 'white'
+              }}>
+              
+                  {addr === address && <span style={{ marginRight: 6, color: '#EF4F5F' }}>✓ </span>}
+                  {addr}
+                </div>
+            )}
+            </div>
+          }
+        </div>
+
+        {/* Food places list */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {FOOD_PLACES.map((place, i) =>
+          <div
+            key={place.id}
+            onClick={() => !disabled && handleSelectPlace(place)}
+            style={{
+              padding: '10px 12px',
+              borderRadius: 12,
+              border: selectedPlace?.id === place.id ? '2px solid ' + ACCENT : '1px solid #eee',
+              background: selectedPlace?.id === place.id ? '#FFF5F2' : 'white',
+              cursor: disabled ? 'default' : 'pointer',
+              transition: 'all 0.2s',
+              animation: `fadeUp 0.3s ${i * 0.08}s both`
+            }}>
+            
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+                {getPlaceholderImage(60, 60, place.id)}
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{place.name}</div>
+                  </div>
+                  <div style={{ fontSize: 12, color: MUTED, marginBottom: 6 }}>{place.cuisine_type}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: TEXT, flexWrap: 'nowrap' }}>
+                    <span style={{ color: '#EF4F5F', fontWeight: 600, whiteSpace: 'nowrap' }}>⭐ {place.rating}</span>
+                    <span style={{ color: MUTED, fontSize: 10, whiteSpace: 'nowrap' }}>({place.reviews})</span>
+                    <span style={{ color: '#ddd' }}>•</span>
+                    <span style={{ color: MUTED, whiteSpace: 'nowrap', fontSize: 11 }}>{place.distance}</span>
+                    <span style={{ color: '#ddd' }}>•</span>
+                    <span style={{ color: MUTED, whiteSpace: 'nowrap', fontSize: 11 }}>{place.deliveryTime}</span>
+                  </div>
+                </div>
+                {selectedPlace?.id === place.id &&
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none" style={{ marginTop: 4 }}>
+                    <circle cx="9" cy="9" r="8" stroke={ACCENT} strokeWidth="1.5" />
+                    <path d="M5 9l3 3 5-5" stroke={ACCENT} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+              }
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div style={{ fontSize: 12, color: MUTED, marginTop: 12, textAlign: 'center' }}>
+          Tap to see menu
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Screen 1: Home ─────────────────────────────────────────
+function HomeScreen({ onNext }) {
+  const [typed, setTyped] = React.useState('');
+  const [done, setDone] = React.useState(false);
+
+  React.useEffect(() => {
+    const t = setTimeout(() => {
+      let i = 0;
+      const iv = setInterval(() => {
+        i++;
+        setTyped(USER_MSG.slice(0, i));
+        if (i >= USER_MSG.length) {clearInterval(iv);setDone(true);}
+      }, 22);
+      return () => clearInterval(iv);
+    }, 1000);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div style={{ width: '100%', height: '100%', background: BG, position: 'relative', display: 'flex', flexDirection: 'column' }}>
+      <ClaudeNav />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <ClaudeSpark size={48} />
+        <p style={{ marginTop: 20, fontSize: 28, fontWeight: 500, color: TEXT, textAlign: 'center', lineHeight: 1.25, letterSpacing: -0.5, fontFamily: 'Georgia, serif' }}>
+          How can I help you<br />this evening?
+        </p>
+      </div>
+      <InputBar value={typed} onSend={() => setTimeout(onNext, 300)} canSend={done} />
+    </div>);
+
+}
+
+// ── Order Confirmation Card ───────────────────────────────
+function OrderConfirmationCard({ place, item }) {
+  const orderId = `ZOM${Math.random().toString().slice(2, 8).toUpperCase()}`;
+  const subtotal = place.price;
+  const delivery = 40;
+  const discount = 50;
+  const total = subtotal + delivery - discount;
+  const estimatedDelivery = '27-32 min';
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: 0, maxWidth: '88%', width: '88%', overflow: 'hidden', boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}>
+        
+        {/* Green success header */}
+        <div style={{ background: 'linear-gradient(135deg, #27ae60 0%, #229954 100%)', padding: '18px 16px', color: 'white', textAlign: 'center' }}>
+          <div style={{ fontSize: 13, fontWeight: 600, letterSpacing: 0.5, marginBottom: 4 }}>ORDER CONFIRMED</div>
+          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: 0.3 }}>#{orderId}</div>
+        </div>
+
+        {/* Estimated delivery time */}
+        <div style={{ background: '#F0F9F7', padding: '14px 16px', borderBottom: '1px solid #E8F5F2', textAlign: 'center' }}>
+          <div style={{ fontSize: 11, color: '#666', fontWeight: 500, marginBottom: 4 }}>ESTIMATED DELIVERY</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#27ae60' }}>
+            {estimatedDelivery}
+          </div>
+        </div>
+
+        {/* Order details */}
+        <div style={{ padding: '16px 16px' }}>
+          {/* Restaurant */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16, paddingBottom: 14, borderBottom: '1px solid #f0f0f0' }}>
+            {getPlaceholderImage(48, 48, place.id)}
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: TEXT }}>{place.name}</div>
+              <div style={{ fontSize: 11, color: MUTED, marginTop: 2 }}>📍 {place.distance} away</div>
+            </div>
+          </div>
+
+          {/* Item breakdown */}
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ fontSize: 13, color: TEXT, fontWeight: 500 }}>{item.name}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: TEXT }}>₹{item.price}</div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ fontSize: 13, color: MUTED }}>Delivery charge</div>
+              <div style={{ fontSize: 13, fontWeight: 500, color: TEXT }}>₹{delivery}</div>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
+              <div style={{ fontSize: 13, color: '#27ae60', fontWeight: 500 }}>Discount (FOOD50)</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#27ae60' }}>-₹{discount}</div>
+            </div>
+          </div>
+
+          {/* Total */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div style={{ fontSize: 14, fontWeight: 700, color: TEXT }}>TOTAL</div>
+            <div style={{ fontSize: 20, fontWeight: 800, color: ACCENT }}>₹{total}</div>
+          </div>
+
+          {/* Track Order Button */}
+          <button style={{
+            width: '100%',
+            padding: '14px',
+            borderRadius: 12,
+            background: '#EF4F5F',
+            color: 'white',
+            border: 'none',
+            fontSize: 15,
+            fontWeight: 600,
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            transition: 'all 0.2s'
+          }}
+          onMouseOver={(e) => e.target.style.background = '#d63d4a'}
+          onMouseOut={(e) => e.target.style.background = '#EF4F5F'}>
+            
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5z" fill="white" />
+            </svg>
+            Track Your Order
+          </button>
+
+          {/* Status message */}
+          <div style={{ fontSize: 12, color: MUTED, textAlign: 'center', marginTop: 12 }}>
+            Driver assigned
+          </div>
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Screen 2: Full chat conversation ──────────────────────
+function ChatScreen({ onNext }) {
+  const [state, setState] = React.useState('sent');
+  const [cartAdded, setCartAdded] = React.useState(false);
+  const [cartTyping, setCartTyping] = React.useState(false);
+  const [cartMsg, setCartMsg] = React.useState(false);
+  // payment states
+  const [readyTyping, setReadyTyping] = React.useState(false);
+  const [readyMsg, setReadyMsg] = React.useState(false);
+  const [typedYes, setTypedYes] = React.useState('');
+  const [yesPhase, setYesPhase] = React.useState('idle'); // idle → typing → sent
+  const [payTyping, setPayTyping] = React.useState(false);
+  const [payOptions, setPayOptions] = React.useState(false);
+  const [selectedMethod, setSelectedMethod] = React.useState(null);
+  const [cardSelected, setCardSelected] = React.useState(null);
+  const [showVerify, setShowVerify] = React.useState(false);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
+  const [showAuthPage, setShowAuthPage] = React.useState(false);
+  const [selectedPlace, setSelectedPlace] = React.useState(null);
+  const [selectedItem, setSelectedItem] = React.useState(null);
+  const [couponMsg, setCouponMsg] = React.useState(false);
+  const [orderConfirmed, setOrderConfirmed] = React.useState(false);
+  const scrollRef = React.useRef(null);
+
+  const handleSelectCard = (id) => {
+    setCardSelected(id);
+    // Show redirecting message with loading dots
+    setTimeout(() => setIsRedirecting(true), 300);
+    // Close redirecting after loading completes
+    setTimeout(() => setIsRedirecting(false), 2500);
+    // Show browser with popup animation
+    setTimeout(() => setShowVerify(true), 2800);
+  };
+
+  // ingredient flow
+  React.useEffect(() => {
+    const t1 = setTimeout(() => setState('typing'), 400);
+    const t2 = setTimeout(() => setState('replied'), 2800);
+    const t3 = setTimeout(() => setState('searching'), 3600);
+    const t4 = setTimeout(() => setState('list'), 6200);
+    return () => [t1, t2, t3, t4].forEach(clearTimeout);
+  }, []);
+
+  const handleAddToCart = () => {
+    setCartAdded(true);
+    setTimeout(() => setCartTyping(true), 300);
+    setTimeout(() => {setCartTyping(false);setCartMsg(true);}, 2000);
+    // Show coupon message after a delay
+    setTimeout(() => setCouponMsg(true), 3200);
+    // continue in same chat: Claude asks if ready
+    setTimeout(() => setReadyTyping(true), 4400);
+    setTimeout(() => {setReadyTyping(false);setReadyMsg(true);}, 6000);
+    // user types yes
+    setTimeout(() => setYesPhase('typing'), 7200);
+  };
+
+  // type "Yes, go ahead!"
+  React.useEffect(() => {
+    if (yesPhase !== 'typing') return;
+    const msg = 'Yes, go ahead!';
+    let i = 0;
+    const iv = setInterval(() => {
+      i++;
+      setTypedYes(msg.slice(0, i));
+      if (i >= msg.length) {clearInterval(iv);setTimeout(() => setYesPhase('sent'), 500);}
+    }, 40);
+    return () => clearInterval(iv);
+  }, [yesPhase]);
+
+  React.useEffect(() => {
+    if (yesPhase === 'sent') {
+      setTimeout(() => setPayTyping(true), 400);
+      setTimeout(() => {setPayTyping(false);setPayOptions(true);}, 2000);
+    }
+  }, [yesPhase]);
+
+  const handleSelectMethod = (id) => {
+    setSelectedMethod(id);
+    if (id !== 'card') {
+      setTimeout(() => onNext(id), 1800);
+    }
+  };
+
+  const handlePaymentComplete = (cardId) => {
+    // Show order confirmation in chat
+    setOrderConfirmed(true);
+    // Don't call onNext - just show the confirmation
+  };
+
+  React.useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [state, cartTyping, cartMsg, couponMsg, readyTyping, readyMsg, yesPhase, typedYes, payTyping, payOptions, selectedMethod, cardSelected, selectedPlace]);
+
+  return (
+    <div style={{ width: '100%', height: '100%', background: BG, display: 'flex', flexDirection: 'column', position: 'relative' }}>
+      <ClaudeNav />
+      <div ref={scrollRef} style={{ flex: 1, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto', paddingBottom: 16 }}>
+
+        {/* User message */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', animation: 'fadeUp 0.35s ease' }}>
+          <div style={{ background: TEXT, color: 'white', borderRadius: 20, borderBottomRightRadius: 5, padding: '12px 16px', maxWidth: '82%', fontSize: 15, lineHeight: 1.5 }}>
+            {USER_MSG}
+          </div>
+        </div>
+
+        {state === 'typing' && <TypingDots />}
+        {(state === 'replied' || state === 'searching' || state === 'list') && <ClaudeBubble text={CLAUDE_REPLY} />}
+        {state === 'searching' && <SearchingBubble />}
+        {state === 'list' && <FoodPlacePicker onConfirm={handleAddToCart} disabled={cartAdded} onSelectPlace={setSelectedPlace} onSelectItem={setSelectedItem} />}
+
+        {cartTyping && <TypingDots />}
+        {cartMsg &&
+        <>
+            <ClaudeBubble text={selectedPlace ? `Perfect! I've added ${selectedPlace.name}'s items to your cart. 🍛` : "Done! 🛒 All items have been added to your Zomato cart."} />
+          </>
+        }
+
+        {couponMsg &&
+        <>
+            <ClaudeBubble text="FOOD50 coupon auto-applied! You're saving ₹50 🎉" />
+            <div style={{
+            background: 'white',
+            borderRadius: 16,
+            padding: '16px',
+            marginTop: '12px',
+            border: '1px solid #f0f0f0',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.06)'
+          }}>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#333', marginBottom: 12 }}>ORDER SUMMARY</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 12, paddingBottom: 12, borderBottom: '1px solid #f0f0f0' }}>
+                {selectedItem &&
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ fontSize: 12, color: '#666' }}>{selectedItem.name}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600, color: '#333' }}>₹{selectedItem.price}</div>
+                  </div>
+              }
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                <div style={{ fontSize: 12, color: '#666' }}>Subtotal</div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: '#333' }}>₹{selectedPlace.price}</div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div style={{ fontSize: 12, color: '#666' }}>Discount (FOOD50)</div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: '#27ae60' }}>-₹50</div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 12, borderTop: '2px solid #f0f0f0' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#333' }}>TOTAL</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: '#ef4f5f' }}>₹{selectedPlace.price - 50}</div>
+              </div>
+            </div>
+          </>
+        }
+
+        {readyTyping && <TypingDots />}
+        {readyMsg && <ClaudeBubble text={"Ready to place the order? 🙌"} />}
+
+        {/* User types Yes in input, then sends */}
+        {yesPhase === 'sent' &&
+        <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <div style={{ background: TEXT, color: 'white', borderRadius: 20, borderBottomRightRadius: 5, padding: '12px 16px', maxWidth: '82%', fontSize: 15 }}>
+              {typedYes}
+            </div>
+          </div>
+        }
+
+        {payTyping && <TypingDots />}
+        {payOptions && <PaymentPicker onSelect={handleSelectMethod} selected={selectedMethod} />}
+        {selectedMethod &&
+        <div style={{ display: 'flex', justifyContent: 'flex-end', animation: 'fadeUp 0.3s ease' }}>
+            <div style={{ background: TEXT, color: 'white', borderRadius: 20, borderBottomRightRadius: 5, padding: '12px 16px', fontSize: 15 }}>
+              {selectedMethod === 'card' ? 'Credit / Debit Card' : selectedMethod === 'upi' ? 'UPI' : 'Net Banking'}
+            </div>
+          </div>
+        }
+        {selectedMethod === 'card' && !orderConfirmed && <CardPickerBubble onSelect={handleSelectCard} selected={cardSelected} />}
+
+        {orderConfirmed &&
+        <>
+            <ClaudeBubble text="Order placed successfully! 🎉" />
+            <OrderConfirmationCard
+            place={selectedPlace}
+            item={selectedItem} />
+          
+          </>
+        }
+      </div>
+      <InputBar value={yesPhase === 'typing' ? typedYes : ''} canSend={false} placeholder="Reply to Claude…" showSendActive={yesPhase === 'typing' && typedYes.length === 'Yes, go ahead!'.length} />
+      {showVerify && <VisaVerifySheet onDone={() => {setShowVerify(false);handlePaymentComplete(cardSelected);}} />}
+      {isRedirecting && <RedirectingOverlay />}}
+    </div>);
+
+}
+
+// ── Payment method picker bubble ──────────────────────────
+function PaymentPicker({ onSelect, selected }) {
+  const methods = [
+  { id: 'card', label: 'Credit / Debit Card', icon:
+    <svg width="22" height="16" viewBox="0 0 22 16" fill="none">
+        <rect x="1" y="1" width="20" height="14" rx="3" stroke="currentColor" strokeWidth="1.6" />
+        <rect x="1" y="5" width="20" height="3" fill="currentColor" opacity="0.15" />
+        <rect x="4" y="10" width="6" height="2" rx="1" fill="currentColor" opacity="0.5" />
+      </svg>
+  },
+  { id: 'upi', label: 'UPI', icon:
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M4 10l4 5 8-10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+  },
+  { id: 'netbanking', label: 'Net Banking', icon:
+    <svg width="22" height="18" viewBox="0 0 22 18" fill="none">
+        <path d="M1 7h20M1 7L11 1l10 6M3 7v9m4-9v9m4-9v9m4-9v9M1 16h20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      </svg>
+  }];
+
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '14px 16px', maxWidth: '88%', width: '88%' }}>
+        <div style={{ fontSize: 15, color: TEXT, marginBottom: 14, lineHeight: 1.5 }}>
+          Great! 🎉 How would you like to pay for your Zomato order?
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {methods.map((m) => {
+            const isSelected = selected === m.id;
+            return (
+              <button key={m.id} onClick={() => !selected && onSelect(m.id)} style={{
+                display: 'flex', alignItems: 'center', gap: 12,
+                padding: '12px 14px', borderRadius: 12,
+                border: isSelected ? '2px solid ' + TEXT : '2px solid #eee',
+                background: isSelected ? TEXT : 'white',
+                color: isSelected ? 'white' : TEXT,
+                cursor: selected ? 'default' : 'pointer',
+                transition: 'all 0.2s', textAlign: 'left'
+              }}>
+                <span style={{ color: isSelected ? 'white' : MUTED }}>{m.icon}</span>
+                <span style={{ fontSize: 15, fontWeight: 500 }}>{m.label}</span>
+                {isSelected &&
+                <svg style={{ marginLeft: 'auto' }} width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <circle cx="9" cy="9" r="8" stroke="white" strokeWidth="1.5" />
+                    <path d="M5 9l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                }
+              </button>);
+
+          })}
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Redirecting Overlay with Loading ────────────────────
+function RedirectingOverlay() {
+  const [isClosing, setIsClosing] = React.useState(false);
+
+  React.useEffect(() => {
+    const t = setTimeout(() => setIsClosing(true), 1800);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      zIndex: 9999, animation: isClosing ? 'fadeOut 0.4s ease forwards' : 'fadeIn 0.3s ease'
+    }}>
+      <style>{`
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes dot { 0%,80%,100%{transform:scale(0.6);opacity:0.4} 40%{transform:scale(1);opacity:1} }
+      `}</style>
+      <div style={{
+        background: 'white', borderRadius: 16, padding: '40px 30px',
+        textAlign: 'center', maxWidth: '320px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+      }}>
+        <div style={{ fontSize: 18, fontWeight: 600, color: '#333', marginBottom: 20 }}>
+          Redirecting
+        </div>
+        <div style={{
+          display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'center',
+          marginBottom: 16
+        }}>
+          {[0, 1, 2].map((i) =>
+          <div key={i} style={{
+            width: 10, height: 10, borderRadius: '50%', background: '#ef4f5f',
+            animation: `dot 1.4s ${i * 0.2}s infinite`
+          }} />
+          )}
+        </div>
+        <div style={{ fontSize: 13, color: '#666' }}>
+          Secure authentication in progress...
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── VISA Face Verify Sheet (Browser View) ─────────────────
+function VisaVerifySheet({ onDone }) {
+  const [phase, setPhase] = React.useState('authenticating');
+
+  React.useEffect(() => {
+    const t1 = setTimeout(() => setPhase('authenticated'), 2500);
+    const t2 = setTimeout(() => onDone(), 3500);
+    return () => [t1, t2].forEach(clearTimeout);
+  }, [onDone]);
+
+  return (
+    <div style={{
+      position: 'absolute', inset: 0, background: '#f5f5f5',
+      display: 'flex', flexDirection: 'column', zIndex: 9998,
+      animation: 'browserSlideIn 0.5s ease-out',
+      borderRadius: 48
+    }}>
+      <style>{`
+        @keyframes browserSlideIn { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        @keyframes sheetUp { from{transform:translateY(110%)} to{transform:translateY(0)} }
+        @keyframes successPop { 0% { transform: scale(0.3); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        @keyframes subtleScan { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.02); } }
+      `}</style>
+
+      {/* Browser Content with Popup */}
+      <div style={{
+        flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center',
+        justifyContent: 'center', padding: '40px 20px', background: 'white',
+        position: 'relative',
+        borderRadius: '0 0 48px 48px'
+      }}>
+        {/* Overlay behind popup */}
+        <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 40, borderRadius: '0 0 48px 48px' }} />
+
+        {/* Popup Sheet */}
+        <div style={{
+          position: 'absolute', bottom: 0, left: 0, right: 0,
+          background: 'white', borderRadius: '30px 30px 0 0',
+          padding: '12px 32px 60px',
+          animation: 'sheetUp 0.5s cubic-bezier(0.22,1,0.36,1)',
+          zIndex: 50,
+          boxShadow: '0 -4px 20px rgba(0,0,0,0.1)'
+        }}>
+          <div style={{ width: 40, height: 4, borderRadius: 2, background: '#e8e8e8', margin: '0 auto 22px' }} />
+
+          {/* VISA Logo */}
+          <div style={{ textAlign: 'center', marginBottom: 20 }}>
+            <img src="data:image/png;base64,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" style={{ height: 54, objectFit: 'contain', maxWidth: '100%' }} alt="VISA" />
+          </div>
+
+          <div style={{ textAlign: 'center', marginBottom: 30 }}>
+            <div style={{ fontSize: 16, fontWeight: 500, color: '#0a0a0a' }}>Face Authentication</div>
+          </div>
+
+          {/* Face Image or Success */}
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 30 }}>
+            {phase === 'authenticating' ?
+            <div style={{ position: 'relative' }}>
+                <img src="data:image/png;base64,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" style={{ width: 140, height: 140, borderRadius: '50%', objectFit: 'contain', padding: '8px', background: '#f5f5f5', borderRadius: '50%', animation: 'subtleScan 2s ease-in-out infinite' }} alt="Face Scan" />
+              </div> :
+
+            <svg width="160" height="160" viewBox="0 0 160 160" style={{ animation: 'successPop 0.5s cubic-bezier(0.34,1.4,0.64,1)' }}>
+                {/* Success ring */}
+                <circle cx="80" cy="80" r="70" stroke="#27ae60" strokeWidth="4" fill="none" />
+                
+                {/* Checkmark */}
+                <path d="M 50 85 L 70 105 L 110 65" stroke="#27ae60" strokeWidth="6" fill="none" strokeLinecap="round" strokeLinejoin="round"
+              style={{ strokeDasharray: 80, animation: `checkDraw 0.5s 0.2s ease-out forwards` }} />
+              </svg>
+            }
+          </div>
+
+          <div style={{ textAlign: 'center' }}>
+            <div style={{
+              fontSize: 14, fontWeight: 500,
+              color: phase === 'authenticating' ? '#666' : '#27ae60',
+              transition: 'color 0.3s',
+              minHeight: 20
+            }}>
+              {phase === 'authenticating' ? 'Authenticating user…' : 'Authenticated ✓'}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── Card picker inside chat bubble ────────────────────────
+function CardPickerBubble({ onSelect, selected }) {
+  const PEEK = 40;
+  const CARD_HEIGHT = 165;
+  const CARD_WIDTH = '100%';
+  return (
+    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, animation: 'fadeUp 0.4s ease' }}>
+      <div style={{ width: 28, height: 28, flexShrink: 0, marginTop: 2 }}>
+        <ClaudeSpark size={28} color={ACCENT} />
+      </div>
+      <div style={{ background: 'white', borderRadius: 20, borderBottomLeftRadius: 5, padding: '14px 16px', maxWidth: '88%', width: '88%' }}>
+        <div style={{ fontSize: 15, color: TEXT, marginBottom: 14, lineHeight: 1.5 }}>
+          Here are your saved cards. Which one would you like to use?
+        </div>
+        {/* Stacked cards */}
+        <div style={{ position: 'relative', height: CARD_HEIGHT + PEEK * (CARDS.length - 1) + 28, marginBottom: 16 }}>
+          {CARDS.map((card, i) => {
+            const si = selected ? CARDS.findIndex((c) => c.id === selected) : -1;
+            const isSelected = selected === card.id;
+            let top = 24 + i * PEEK;
+            if (selected) {
+              if (i === si) top = 24;else
+              if (i < si) top = 0 + i * 14;else
+              top = 24 + 148 + 10 + (i - si - 1) * PEEK;
+            }
+            return (
+              <React.Fragment key={card.id}>
+                {card.recommended && !selected &&
+                <div style={{
+                  position: 'absolute', left: 0, top: 24 + i * PEEK - 22, zIndex: CARDS.length + 1,
+                  display: 'flex', alignItems: 'center', gap: 5
+                }}>
+                    <div style={{ background: '#FFF3CC', border: '1px solid #F5D000', borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 700, color: '#7A5A00', whiteSpace: 'nowrap' }}>
+                      ⭐ Recommended · Save {card.saving}
+                    </div>
+                  </div>
+                }
+              <div key={card.id} onClick={() => !selected && onSelect(card.id)} style={{
+                  position: 'absolute', left: 0, right: 0, top,
+                  height: CARD_HEIGHT,
+                  aspectRatio: card.id === 'icici' ? '1.6' : 'auto',
+                  borderRadius: 14,
+                  background: card.id === 'icici' ? 'transparent' : `linear-gradient(135deg, ${card.bg[0]} 0%, ${card.bg[1]} 55%, ${card.bg[2]} 100%)`,
+                  boxShadow: isSelected ? '0 12px 30px rgba(0,0,0,0.35)' : '0 4px 14px rgba(0,0,0,0.2)',
+                  padding: card.id === 'icici' ? '0' : '12px 14px',
+                  boxSizing: 'border-box',
+                  display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+                  cursor: selected ? 'default' : 'pointer',
+                  zIndex: isSelected ? 10 : CARDS.length - i,
+                  opacity: selected && !isSelected ? 0.45 : 1,
+                  transition: 'all 0.4s cubic-bezier(0.34,1.3,0.64,1)',
+                  overflow: 'hidden', width: "280.117px"
+
+                }}>
+                {card.id === 'icici' ?
+                  <img src="icici-card.png" style={{ borderRadius: "1px", height: "3000px", objectFit: "cover", width: "280.102px" }} alt="ICICI Card" /> :
+
+                  <>
+                    {/* shine */}
+                    <div style={{ position: 'absolute', top: -40, right: -20, width: 140, height: 140, borderRadius: '50%', background: 'rgba(255,255,255,0.06)', pointerEvents: 'none' }} />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', position: 'relative', zIndex: 1 }}>
+                      <svg width="24" height="18" viewBox="0 0 36 28">
+                        <rect width="36" height="28" rx="4" fill="#D4A843" />
+                        <rect x="13" y="0" width="10" height="28" fill="#C49830" opacity="0.4" />
+                        <rect x="0" y="9" width="36" height="10" fill="#C49830" opacity="0.4" />
+                        <rect x="13" y="9" width="10" height="10" rx="1" fill="#B8882A" />
+                      </svg>
+                      <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>{card.bank}</div>
+                    </div>
+                    <div style={{ fontFamily: 'monospace', fontSize: 13, color: 'rgba(255,255,255,0.85)', letterSpacing: 1.5, position: 'relative', zIndex: 1 }}>
+                      •••• •••• •••• {card.last4}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', position: 'relative', zIndex: 1 }}>
+                      <div>
+                        <div style={{ fontSize: 8, color: 'rgba(255,255,255,0.45)', letterSpacing: 0.5 }}>CARD</div>
+                        <div style={{ fontSize: 11, color: 'white', fontWeight: 600, letterSpacing: 0.5 }}>KUSHAL JAIN</div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        {isSelected &&
+                        <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+                            <circle cx="9" cy="9" r="8" stroke="white" strokeWidth="1.5" />
+                            <path d="M5 9l3 3 5-5" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        }
+                        <div style={{ fontStyle: 'italic', fontSize: 16, fontWeight: 800, color: 'white', letterSpacing: -0.5 }}>VISA</div>
+                      </div>
+                    </div>
+                  </>
+                  }
+                {isSelected && <div style={{ position: 'absolute', inset: 0, borderRadius: 14, border: '2px solid rgba(255,255,255,0.7)', pointerEvents: 'none' }} />}
+              {!isSelected && card.recommended && <div style={{ position: 'absolute', inset: 0, borderRadius: 14, border: '2px solid #F5D000', boxShadow: '0 0 12px rgba(245,208,0,0.4)', pointerEvents: 'none' }} />}
+              </div>
+              </React.Fragment>);
+
+          })}
+        </div>
+        {!selected && <div style={{ fontSize: 12, color: MUTED, textAlign: 'center', paddingTop: 4 }}>Tap to select a card</div>}
+      </div>
+    </div>);
+
+}
+
+
+const CARDS = [
+{ id: 'icici', bank: 'ICICI Bank', type: 'Coral', last4: '7899', expiry: '05/29', network: 'VISA', bg: ['#FF6B35', '#FF5722', '#E64A19'], recommended: true, saving: '9%' },
+{ id: 'sbi', bank: 'SBI Card', type: 'Elite', last4: '8834', expiry: '03/26', network: 'VISA', bg: ['#003d1f', '#005c2e', '#007a3d'] },
+{ id: 'fed', bank: 'Federal Bank', type: 'Signet', last4: '4521', expiry: '08/27', network: 'VISA', bg: ['#1a1a1a', '#2d2d2d', '#404040'] }];
+
+
+function CreditCard({ card, offsetY, scale, zIndex, isSelected, onClick, dim }) {
+  // For ICICI card, show the actual card image
+  if (card.id === 'icici') {
+    return (
+      <div onClick={onClick} style={{
+        position: 'absolute', top: offsetY, left: '50%',
+        transform: `translateX(-50%) scale(${scale})`,
+        transformOrigin: 'top center',
+        zIndex, transition: 'all 0.45s cubic-bezier(0.34,1.56,0.64,1)',
+        width: 300, height: 180, borderRadius: 18,
+        cursor: 'pointer', opacity: dim ? 0.5 : 1,
+        position: 'relative'
+      }}>
+        <img
+          src="./icici-card.png"
+          style={{
+            width: '100%',
+            height: '100%',
+            borderRadius: 18,
+            objectFit: 'cover',
+            display: 'block',
+            boxShadow: isSelected ?
+            '0 20px 50px rgba(0,0,0,0.4)' :
+            '0 8px 24px rgba(0,0,0,0.25)'
+          }}
+          alt="ICICI Card" />
+        
+        {/* Selected ring */}
+        {isSelected &&
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: 18,
+          border: '2.5px solid rgba(255,255,255,0.8)',
+          pointerEvents: 'none'
+        }} />
+        }
+      </div>);
+
+  }
+
+  // For other cards, use gradient background
+  const [bg1, bg2, bg3] = card.bg;
+  return (
+    <div onClick={onClick} style={{
+      position: 'absolute', top: offsetY, left: '50%',
+      transform: `translateX(-50%) scale(${scale})`,
+      transformOrigin: 'top center',
+      zIndex, transition: 'all 0.45s cubic-bezier(0.34,1.56,0.64,1)',
+      width: 300, height: 180, borderRadius: 18,
+      cursor: 'pointer', opacity: dim ? 0.5 : 1
+    }}>
+      {/* Card body */}
+      <div style={{
+        width: '100%', height: '100%', borderRadius: 18,
+        background: `linear-gradient(135deg, ${bg1} 0%, ${bg2} 50%, ${bg3} 100%)`,
+        boxShadow: isSelected ?
+        '0 20px 50px rgba(0,0,0,0.4)' :
+        '0 8px 24px rgba(0,0,0,0.25)',
+        padding: '18px 22px', boxSizing: 'border-box',
+        display: 'flex', flexDirection: 'column', justifyContent: 'space-between',
+        position: 'relative', overflow: 'hidden'
+      }}>
+        {/* Shine overlay */}
+        <div style={{
+          position: 'absolute', top: -60, right: -40,
+          width: 200, height: 200, borderRadius: '50%',
+          background: 'rgba(255,255,255,0.06)',
+          pointerEvents: 'none'
+        }} />
+        {/* Top row */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          {/* Chip */}
+          <svg width="36" height="28" viewBox="0 0 36 28">
+            <rect width="36" height="28" rx="4" fill="#D4A843" />
+            <rect x="13" y="0" width="10" height="28" fill="#C49830" opacity="0.4" />
+            <rect x="0" y="9" width="36" height="10" fill="#C49830" opacity="0.4" />
+            <rect x="13" y="9" width="10" height="10" rx="1" fill="#B8882A" />
+          </svg>
+          {/* NFC */}
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            {[6, 10, 14].map((r, i) =>
+            <path key={i} d={`M14 11 A${r} ${r} 0 0 1 ${14 - r * 0.5} ${11 + r * 0.866}`} stroke="rgba(255,255,255,0.5)" strokeWidth="1.5" fill="none" />
+            )}
+          </svg>
+        </div>
+        {/* Card number */}
+        <div style={{ fontFamily: 'monospace', fontSize: 17, color: 'rgba(255,255,255,0.9)', letterSpacing: 3, fontWeight: 500 }}>
+          •••• •••• •••• {card.last4}
+        </div>
+        {/* Bottom row */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div>
+            <div style={{ fontSize: 9, color: 'rgba(255,255,255,0.5)', letterSpacing: 1, marginBottom: 3 }}>CARD HOLDER</div>
+            <div style={{ fontSize: 13, color: 'white', fontWeight: 600, letterSpacing: 1.5 }}>KUSHAL JAIN</div>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)', marginTop: 2 }}>
+              <span style={{ fontSize: 8, opacity: 0.6 }}>VALID THRU </span>{card.expiry}
+            </div>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.6)', marginBottom: 2 }}>{card.bank}</div>
+            {card.network === 'VISA' ?
+            <div style={{ fontStyle: 'italic', fontSize: 22, fontWeight: 800, color: 'white', letterSpacing: -1 }}>VISA</div> :
+
+            <div style={{ display: 'flex' }}>
+                <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#EB001B', opacity: 0.9 }} />
+                <div style={{ width: 22, height: 22, borderRadius: '50%', background: '#F79E1B', marginLeft: -10, opacity: 0.9 }} />
+              </div>
+            }
+          </div>
+        </div>
+        {/* Selected ring */}
+        {isSelected &&
+        <div style={{
+          position: 'absolute', inset: 0, borderRadius: 18,
+          border: '2.5px solid rgba(255,255,255,0.8)',
+          pointerEvents: 'none'
+        }} />
+        }
+      </div>
+    </div>);
+
+}
+
+function CardSelectionScreen({ onNext }) {
+  const [selected, setSelected] = React.useState(null);
+  const CARD_H = 180;
+  const STACK_GAP = 44;
+
+  const getOffset = (i) => {
+    if (selected === null) return i * STACK_GAP;
+    const si = CARDS.findIndex((c) => c.id === selected);
+    if (i === si) return 0;
+    if (i < si) return -(CARD_H * 0.3) + i * 16;
+    return CARD_H + 20 + (i - si - 1) * STACK_GAP;
+  };
+
+  const handleSelect = (id) => {
+    setSelected(id);
+    setTimeout(() => onNext(id), 1600);
+  };
+
+  return (
+    <div style={{ width: '100%', height: '100%', background: BG, display: 'flex', flexDirection: 'column' }}>
+      <ClaudeNav />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', padding: '20px 16px' }}>
+        <div style={{ fontSize: 22, fontWeight: 700, color: TEXT, marginBottom: 4 }}>Choose a card</div>
+        <div style={{ fontSize: 14, color: MUTED, marginBottom: 32 }}>Select a saved card to pay ₹435</div>
+        {/* Stacked cards */}
+        <div style={{ position: 'relative', height: CARD_H + STACK_GAP * (CARDS.length - 1) + 40, flex: 1 }}>
+          {CARDS.map((card, i) =>
+          <CreditCard
+            key={card.id}
+            card={card}
+            offsetY={getOffset(i)}
+            scale={selected === card.id ? 1 : selected ? 0.96 : 1}
+            zIndex={selected === card.id ? 10 : CARDS.length - i}
+            isSelected={selected === card.id}
+            dim={selected !== null && selected !== card.id}
+            onClick={() => !selected && handleSelect(card.id)} />
+
+          )}
+        </div>
+        <div style={{ fontSize: 13, color: MUTED, textAlign: 'center', marginTop: 'auto', paddingBottom: 40 }}>
+          Tap a card to select
+        </div>
+      </div>
+    </div>);
+
+}
+
+// ── App ────────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = React.useState(0);
+  return (
+    <IOSDevice width={402} height={874}>
+      {screen === 0 && <HomeScreen onNext={() => setScreen(1)} />}
+      {screen === 1 && <ChatScreen onNext={() => setScreen(2)} />}
+      {screen === 2 &&
+      <div style={{ width: '100%', height: '100%', background: BG, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div style={{ textAlign: 'center', color: TEXT, fontSize: 18, fontWeight: 500, padding: 32 }}>
+            ✅ Payment step coming…
+          </div>
+        </div>
+      }
+    </IOSDevice>);
+
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
